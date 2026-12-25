@@ -13,27 +13,36 @@ on:
 
 jobs:
   build-dylib:
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Compile ARM64 .dylib for iOS
+      - name: Install Clang, LLD and iOS SDK
         run: |
-          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
-          xcrun --sdk iphoneos clang++ \
-            -arch arm64 \
+          sudo apt-get update
+          sudo apt-get install -y clang lld xz-utils file curl
+          curl -fL "https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz" -o iPhoneOS16.5.sdk.tar.xz
+          tar -xf iPhoneOS16.5.sdk.tar.xz
+
+      - name: Cross-Compile ARM64 .dylib for iOS
+        run: |
+          SDK_PATH="$(pwd)/iPhoneOS16.5.sdk"
+          clang++ \
+            --target=arm64-apple-ios15.0 \
             -isysroot "$SDK_PATH" \
-            -miphoneos-version-min=15.0 \
+            -stdlib=libc++ \
+            -fuse-ld=lld \
             -dynamiclib \
             -fobjc-arc \
             -std=c++17 \
             -O2 \
-            -install_name @rpath/AOVHudOverlay.dylib \
+            -Wl,-install_name,@rpath/AOVHudOverlay.dylib \
             -framework UIKit \
             -framework Foundation \
             -framework QuartzCore \
             -framework CoreGraphics \
+            -lobjc \
             AOVHudOverlay.mm \
             -o AOVHudOverlay.dylib
           file AOVHudOverlay.dylib
