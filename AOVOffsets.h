@@ -9,11 +9,10 @@
 #include <vector>
 
 // ============================================================================
-// CẤU HÌNH RVA HÀM UNITY IL2CPP & OFFSET TRƯỜNG DỮ LIỆU TỪ DUMP.CS (iOS ARM64)
-// Cách dùng:
-//   1. Mở dump.cs lấy trực tiếp // RVA: 0x... điền vào namespace AOVRva.
-//   2. Kiểm tra lại offset biến thành phần (// 0x...) trong namespace AOVFields.
-//   3. Không cần dò ma trận Camera 4x4 thủ công trong IDA Pro.
+// CẤU HÌNH RVA HÀM UNITY IL2CPP & OFFSET TRƯỜNG DỮ LIỆU (iOS ARM64)
+// Bản đích: Garena Liên Quân Mobile VN v1.64.11789525 (Build 1.64.1.1789525)
+// Đã xác minh trực tiếp từ UnityFramework + global-metadata-decrypted.dat
+// Lưu ý: Bản Unity tùy biến của Garena dùng header Il2CppObject = 8 byte.
 // ============================================================================
 
 namespace AOVRva {
@@ -21,61 +20,60 @@ namespace AOVRva {
     static constexpr const char* TARGET_IMAGE = "UnityFramework";
 
     // --- 1. CAMERA (UnityEngine.Camera) ---
-    // public static Camera get_main() { }
-    static constexpr uintptr_t CAMERA_GET_MAIN            = 0x0;
-    // public Vector3 WorldToScreenPoint(Vector3 position) { }
-    static constexpr uintptr_t CAMERA_WORLD_TO_SCREEN     = 0x0;
+    // public static Camera get_main()
+    static constexpr uintptr_t CAMERA_GET_MAIN            = 0x078A9200;
+    // public Vector3 WorldToScreenPoint(Vector3 position)
+    static constexpr uintptr_t CAMERA_WORLD_TO_SCREEN     = 0x078A88B8;
 
-    // --- 2. QUẢN LÝ TƯỚNG (Assets.Scripts.GameLogic.GameObjMgr) ---
-    // Singleton<GameObjMgr>.GetInstance() hoặc GameObjMgr.get_instance()
-    static constexpr uintptr_t GAMEOBJMGR_GET_INSTANCE    = 0x0;
+    // --- 2. QUẢN LÝ TƯỚNG (Kyrios.KyriosFramework -> Kyrios.Actor.ActorManager) ---
+    // public static ActorManager get_actorManager()
+    static constexpr uintptr_t GAMEOBJMGR_GET_INSTANCE    = 0x06E55BF4;
 
-    // --- 3. NGƯỜI CHƠI BẢN THÂN (Assets.Scripts.GameLogic.GameKernal.GamePlayerCenter) ---
-    // Singleton<GamePlayerCenter>.GetInstance()
-    static constexpr uintptr_t PLAYERCENTER_GET_INSTANCE  = 0x0;
-    // public Player GetHostPlayer() { }
-    static constexpr uintptr_t PLAYERCENTER_GET_HOST      = 0x0;
+    // --- 3. NGƯỜI CHƠI BẢN THÂN (Kyrios.KyriosFramework -> Kyrios.VHostLogic) ---
+    // public static VHostLogic get_hostLogic()
+    static constexpr uintptr_t PLAYERCENTER_GET_INSTANCE  = 0x06E55B2C;
+    // public Player get_hostPlayer()
+    static constexpr uintptr_t PLAYERCENTER_GET_HOST      = 0x06E67D20;
 }
 
 namespace AOVFields {
-    // --- Bố cục chuẩn của System.Collections.Generic.List<T> trên IL2CPP ARM64 ---
-    static constexpr uintptr_t IL2CPP_LIST_ITEMS          = 0x10; // T[] _items
-    static constexpr uintptr_t IL2CPP_LIST_SIZE           = 0x18; // int _size
-    static constexpr uintptr_t IL2CPP_ARRAY_DATA          = 0x20; // Phần tử [0] bắt đầu từ 0x20
+    // --- Bố cục thực tế của List<T>, Array, String (Il2CppObject header = 8 byte) ---
+    static constexpr uintptr_t IL2CPP_LIST_ITEMS          = 0x08; // T[] _items (đã xác minh tại 0x01A9C394)
+    static constexpr uintptr_t IL2CPP_LIST_SIZE           = 0x10; // int _size  (đã xác minh tại 0x07007978)
+    static constexpr uintptr_t IL2CPP_ARRAY_LENGTH        = 0x10; // uint32 max_length (đã xác minh tại 0x01A9C39C)
+    static constexpr uintptr_t IL2CPP_ARRAY_DATA          = 0x18; // Phần tử [0] bắt đầu từ 0x18 (0x01A9C3AC)
+    static constexpr uintptr_t IL2CPP_STRING_LENGTH       = 0x08; // int _stringLength
+    static constexpr uintptr_t IL2CPP_STRING_CHARS        = 0x0C; // char16_t _firstChar
 
-    // --- GameObjMgr ---
-    // public List<PoolObjHandle<ActorRoot>> HeroActors; (hoặc List<ActorRoot>)
-    static constexpr uintptr_t GAMEOBJMGR_HERO_ACTORS     = 0x58;
-    // Nếu HeroActors là List<PoolObjHandle<ActorRoot>> (struct 16 byte: ptr + handleId) -> đặt true
-    // Nếu là List<ActorRoot> (con trỏ 8 byte) -> đặt false
+    // --- Kyrios.Actor.ActorManager ---
+    // public List<PoolObjHandle<ActorLinker>> HeroActors;
+    static constexpr uintptr_t GAMEOBJMGR_HERO_ACTORS     = 0x20;
+    // PoolObjHandle<ActorLinker> dài 16 byte: +0x00 uint _handleSeq, +0x08 ActorLinker* _handleObj
     static constexpr bool HERO_LIST_USES_POOL_HANDLE      = true;
-    static constexpr uintptr_t POOL_HANDLE_STRIDE         = 0x10; // Kích thước struct PoolObjHandle<ActorRoot>
-    static constexpr uintptr_t POOL_HANDLE_PTR_OFFSET     = 0x00; // Con trỏ ActorRoot* nằm đầu struct
+    static constexpr uintptr_t POOL_HANDLE_STRIDE         = 0x10;
+    static constexpr uintptr_t POOL_HANDLE_PTR_OFFSET     = 0x08;
 
-    // --- Player (từ GetHostPlayer) ---
-    // public PoolObjHandle<ActorRoot> Captain;
-    static constexpr uintptr_t PLAYER_CAPTAIN_ACTOR       = 0x18;
+    // --- Assets.Scripts.GameLogic.GameKernal.Player (từ VHostLogic.get_hostPlayer) ---
+    // PoolObjHandle<ActorLinker> CaptainLinker tại +0x198 -> _handleObj (ActorLinker*) tại +0x1A0
+    static constexpr uintptr_t PLAYER_CAPTAIN_ACTOR       = 0x1A0;
 
-    // --- ActorRoot (Assets.Scripts.GameLogic.ActorRoot) ---
-    static constexpr uintptr_t ACTOR_THE_ACTOR_META       = 0x38; // Struct ActorMeta (chứa ActorCamp)
-    static constexpr uintptr_t ACTOR_META_CAMP_OFFSET     = 0x04; // int ActorCamp bên trong ActorMeta
-    static constexpr uintptr_t ACTOR_LOCATION_VINT3       = 0x60; // VInt3 location (3 int32, chia 1000.0f ra Vector3)
-    static constexpr uintptr_t ACTOR_VALUE_COMPONENT      = 0x90; // ValuePropertyComponent* ValueComponent
-    static constexpr uintptr_t ACTOR_SKILL_CONTROL        = 0xA8; // SkillComponent* SkillControl
-    static constexpr uintptr_t ACTOR_HORIZON_MARKER       = 0xB8; // HorizonMarker* HorizonMarker
-    static constexpr uintptr_t ACTOR_NAME_IL2CPP_STR      = 0x20; // System.String* Name (tùy chọn)
+    // --- Kyrios.Actor.ActorLinker ---
+    static constexpr uintptr_t ACTOR_SKILL_CONTROL        = 0x18;  // Assets.Scripts.GameLogic.SkillComponent*
+    static constexpr uintptr_t ACTOR_VALUE_COMPONENT      = 0x28;  // Kyrios.Actor.ValueLinkerComponent*
+    static constexpr uintptr_t ACTOR_NAME_IL2CPP_STR      = 0x178; // System.String* name
+    static constexpr uintptr_t ACTOR_LOCATION_VINT3       = 0x18C; // VInt3 _location (3 int32, chia 1000.0f)
+    static constexpr uintptr_t ACTOR_VISIBLE_BOOL         = 0x1DD; // bool <bVisible>k__BackingField
+    static constexpr uintptr_t ACTOR_THE_ACTOR_META       = 0x218; // Struct ActorMeta (unboxed)
+    static constexpr uintptr_t ACTOR_META_CAMP_OFFSET     = 0x14;  // COM_PLAYERCAMP ActorCamp (0x218 + 0x14 = 0x22C)
 
-    // --- ValuePropertyComponent ---
-    static constexpr uintptr_t VALUE_HP_CURRENT           = 0x38; // int actorHp (hoặc CrypticInt32)
-    static constexpr uintptr_t VALUE_HP_MAX               = 0x3C; // int actorHpTotal
+    // --- Kyrios.Actor.ValueLinkerComponent ---
+    static constexpr uintptr_t VALUE_HP_CURRENT           = 0x40; // int actorHp (đã xác minh tại 0x070279A4)
+    static constexpr uintptr_t VALUE_HP_MAX               = 0x44; // int actorHpTotal (đã xác minh tại 0x070279B4)
 
-    // --- HorizonMarker ---
-    static constexpr uintptr_t HORIZON_VISIBLE_MASK       = 0x28; // int / bool trạng thái lộ tầm nhìn
-
-    // --- SkillComponent & SkillSlot ---
-    static constexpr uintptr_t SKILL_SLOT_ARRAY           = 0x28; // SkillSlot[] SkillSlotArray
-    static constexpr uintptr_t SKILL_SLOT_CUR_CD_MS       = 0x48; // int CurSkillCD (đơn vị mili-giây)
-    static constexpr uintptr_t SKILL_SLOT_MAX_CD_MS       = 0x4C; // int MaxSkillCD (đơn vị mili-giây)
+    // --- Assets.Scripts.GameLogic.SkillComponent & SkillSlot ---
+    static constexpr uintptr_t SKILL_SLOT_ARRAY           = 0x30; // SkillSlot[] SkillSlotArray
+    static constexpr uintptr_t SKILL_SLOT_CUR_CD_MS       = 0x50; // int curSkillCD ms (đã xác minh tại 0x065E1768)
+    static constexpr uintptr_t SKILL_SLOT_MAX_CD_MS       = 0x54; // int curSkillMaxCD ms (đã xác minh tại 0x065E1AF4)
     // Chỉ số các ô kỹ năng trong SkillSlotArray: [1]=Chiêu 1, [2]=Chiêu 2, [3]=Chiêu 3 (Ult), [5]=Phép bổ trợ
     static constexpr int SKILL_INDEX_S1                   = 1;
     static constexpr int SKILL_INDEX_S2                   = 2;
@@ -167,17 +165,17 @@ public:
         return (kr == KERN_SUCCESS && outSize == sizeof(T));
     }
 
-    // Đọc chuỗi UTF-16 IL2CPP (System.String: length ở 0x10, chars ở 0x14) sang ASCII/UTF-8 gọn
+    // Đọc chuỗi UTF-16 IL2CPP (System.String: length ở 0x08, chars ở 0x0C trên bản 1.64)
     static std::string readIl2CppString(uintptr_t strPtr, int maxChars = 24) {
         if (!isValidPtr(strPtr)) return "";
         int32_t len = 0;
-        if (!read(strPtr + 0x10, len) || len <= 0 || len > 128) return "";
+        if (!read(strPtr + AOVFields::IL2CPP_STRING_LENGTH, len) || len <= 0 || len > 128) return "";
         int count = (len < maxChars) ? len : maxChars;
         std::string out;
         out.reserve(count);
         for (int i = 0; i < count; ++i) {
             uint16_t ch = 0;
-            if (!read(strPtr + 0x14 + i * 2, ch)) break;
+            if (!read(strPtr + AOVFields::IL2CPP_STRING_CHARS + i * 2, ch)) break;
             if (ch >= 32 && ch < 127) {
                 out.push_back(static_cast<char>(ch));
             }
@@ -339,14 +337,10 @@ public:
             }
         }
 
-        // 5. Tầm nhìn (HorizonMarker)
-        uintptr_t horizon = 0;
-        if (SafeMemory::read(actorPtr + AOVFields::ACTOR_HORIZON_MARKER, horizon) &&
-            SafeMemory::isValidPtr(horizon)) {
-            int32_t visMask = 1;
-            if (SafeMemory::read(horizon + AOVFields::HORIZON_VISIBLE_MASK, visMask)) {
-                outEntity.isVisible = (visMask != 0);
-            }
+        // 5. Tầm nhìn trực tiếp trên ActorLinker (bool bVisible tại +0x1DD)
+        uint8_t visFlag = 1;
+        if (SafeMemory::read(actorPtr + AOVFields::ACTOR_VISIBLE_BOOL, visFlag)) {
+            outEntity.isVisible = (visFlag != 0);
         }
 
         // 6. Hồi chiêu 4 ô: S1, S2, S3 (Ult), Phép bổ trợ (mili-giây -> giây)
@@ -354,8 +348,11 @@ public:
         if (SafeMemory::read(actorPtr + AOVFields::ACTOR_SKILL_CONTROL, skillComp) &&
             SafeMemory::isValidPtr(skillComp)) {
             uintptr_t slotArr = 0;
+            uint32_t arrLen = 0;
             if (SafeMemory::read(skillComp + AOVFields::SKILL_SLOT_ARRAY, slotArr) &&
-                SafeMemory::isValidPtr(slotArr)) {
+                SafeMemory::isValidPtr(slotArr) &&
+                SafeMemory::read(slotArr + AOVFields::IL2CPP_ARRAY_LENGTH, arrLen) &&
+                arrLen > 0 && arrLen <= 32) {
                 const int indices[4] = {
                     AOVFields::SKILL_INDEX_S1,
                     AOVFields::SKILL_INDEX_S2,
@@ -363,6 +360,7 @@ public:
                     AOVFields::SKILL_INDEX_SPELL
                 };
                 for (int k = 0; k < 4; ++k) {
+                    if (static_cast<uint32_t>(indices[k]) >= arrLen) continue;
                     uintptr_t slotPtr = 0;
                     if (SafeMemory::read(slotArr + AOVFields::IL2CPP_ARRAY_DATA + indices[k] * sizeof(uintptr_t), slotPtr) &&
                         SafeMemory::isValidPtr(slotPtr)) {
