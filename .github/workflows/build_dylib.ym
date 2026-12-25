@@ -1,0 +1,47 @@
+name: Build AOV iOS Internal Dylib
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'AOVHudOverlay.mm'
+      - 'AOVOffsets.h'
+      - '.github/workflows/build_dylib.yml'
+  workflow_dispatch:
+
+jobs:
+  build-dylib:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Compile ARM64 .dylib for iOS
+        run: |
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang++ \
+            -arch arm64 \
+            -isysroot "$SDK_PATH" \
+            -miphoneos-version-min=15.0 \
+            -dynamiclib \
+            -fobjc-arc \
+            -std=c++17 \
+            -O2 \
+            -install_name @rpath/AOVHudOverlay.dylib \
+            -framework UIKit \
+            -framework Foundation \
+            -framework QuartzCore \
+            -framework CoreGraphics \
+            AOVHudOverlay.mm \
+            -o AOVHudOverlay.dylib
+          file AOVHudOverlay.dylib
+          ls -lh AOVHudOverlay.dylib
+
+      - name: Upload AOVHudOverlay.dylib Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AOVHudOverlay-iOS-arm64
+          path: AOVHudOverlay.dylib
+          retention-days: 14
