@@ -10,7 +10,7 @@
 #include <vector>
 
 // ============================================================================
-// CẤU HÌNH OFFSET THUẦN BỘ NHỚ (iOS ARM64 — 0 LẦN GỌI HÀM UNITY/IL2CPP)
+// CẤU HÌNH OFFSET THUẦN BỘ NHỚ (iOS ARM64 — 0 LẦN GỌI HÀM GAME, TỐI ƯU CHỐNG VĂNG)
 // Bản đích: Garena Liên Quân Mobile VN v1.64.11789525 (Build 1.64.1.1789525)
 // Đã xác minh trực tiếp mã máy ARM64 từ UnityFramework + global-metadata-decrypted.dat
 // Lưu ý: Bản Unity tùy biến của Garena dùng header Il2CppObject = 8 byte.
@@ -23,10 +23,15 @@ namespace AOVRva {
     // --- 1. ĐỊA CHỈ TĨNH ĐỌC THUẦN BỘ NHỚ (0 LẦN GỌI HÀM GAME) ---
     // Cờ đã khởi tạo metadata của KyriosFramework.get_actorManager
     static constexpr uintptr_t KYRIOS_ACTORMGR_INIT_FLAG  = 0x0D593341;
-    // MethodInfo* của MonoSingleton<KyriosFramework>.HasInstance (đọc trực tiếp _instance)
+    // MethodInfo* của MonoSingleton<KyriosFramework>.HasInstance
     static constexpr uintptr_t KYRIOS_HASINSTANCE_MI      = 0x0D10C2B0;
-    // MethodInfo* của MonoSingleton<CameraSystem>.GetInstance (đọc trực tiếp CameraSystem::_instance)
+    // MethodInfo* của MonoSingleton<CameraSystem>.GetInstance
     static constexpr uintptr_t CAMERASYSTEM_GETINST_MI    = 0x0D10C160;
+    // MethodInfo* của Singleton<CBattleSystem>.GetInstance (Minimap Radar gốc)
+    static constexpr uintptr_t CBATTLESYS_GETINST_MI      = 0x0D111528;
+    // Độ phân giải render thật của Unity Screen.width / Screen.height (0x0A80B8D0 / 0x0A80B8DC)
+    static constexpr uintptr_t UNITY_SCREEN_WIDTH         = 0x0D7A7E48;
+    static constexpr uintptr_t UNITY_SCREEN_HEIGHT        = 0x0D7A7E4C;
     // Bảng băm TagManager (dự phòng tìm MainCamera Tag=5 khi CameraSystem chưa sẵn sàng)
     static constexpr uintptr_t TAG_MANAGER_MAP_PTR        = 0x0D709078;
     // Dải mã RTTI {min, range} của component native Unity::Camera (0x0A44B054)
@@ -45,51 +50,29 @@ namespace AOVFields {
 
     // --- Kyrios.KyriosFramework ---
     static constexpr uintptr_t KYRIOS_ACTOR_MANAGER       = 0x28; // KyriosFramework._actorManager
-    static constexpr uintptr_t KYRIOS_FOW_MGR             = 0x38; // KyriosFramework._fowMgr (VFowMgr*)
     static constexpr uintptr_t KYRIOS_HOST_LOGIC          = 0x50; // KyriosFramework._hostLogic
     static constexpr uintptr_t VHOSTLOGIC_HOST_PLAYER     = 0x08; // Kyrios.VHostLogic.hostPlayer
 
-    // --- Kyrios.VFowMgr & FogOfWar & FogOfWarSettings ---
-    static constexpr uintptr_t VFOWMGR_FOW                = 0x08; // FogOfWar* fow
-    static constexpr uintptr_t FOW_ENABLE_BOOL            = 0x08; // bool _enable
-    static constexpr uintptr_t FOW_SETTINGS               = 0x40; // FogOfWarSettings* fowSettings
-    static constexpr uintptr_t FOWSET_INTENSITY           = 0x30; // float intensity
-    static constexpr uintptr_t FOWSET_FOW_INTENSITY       = 0x34; // float fowIntensity
-    static constexpr uintptr_t FOWSET_FADE_FACTOR         = 0x40; // float fowFadeFactor
+    // --- CBattleSystem & MinimapSys & CMapTransferData (xác minh tại 0x05E9AD1C & 0x05F5FD90) ---
+    static constexpr uintptr_t BATTLESYS_MINIMAP_SYS      = 0x30; // MinimapSys* <TheMinimapSys>
+    static constexpr uintptr_t BATTLESYS_WORLD_UI_SMALL   = 0xC8; // Vector4 world_UI_Factor_Small
+    static constexpr uintptr_t MINIMAP_TRANSFER_DATA      = 0x28; // CMapTransferData* mMapTransferData
+    static constexpr uintptr_t TRANSFER_MM_SCREEN_SIZE    = 0x08; // Vector2 mmFinalScreenSize
+    static constexpr uintptr_t TRANSFER_MM_SCREEN_POS     = 0x10; // Vector2 mmFinalScreenPos
 
-    // --- CameraSystem & Moba_Camera & CameraFog ---
-    static constexpr uintptr_t CAMSYS_MOBA_CAMERA         = 0x18; // Moba_Camera* MobaCamera
-    static constexpr uintptr_t CAMSYS_ZOOM_RATE_AGE       = 0x3C; // float zoomRateFromAge
-    static constexpr uintptr_t CAMSYS_MOBA_CAMERA_FOG     = 0x60; // CameraFog* m_mobaCameraFog
-    static constexpr uintptr_t CAMSYS_BASE_FOG_ENABLE     = 0x80; // bool m_baseFogEnable
-    static constexpr uintptr_t CAMSYS_BASE_FOG_START      = 0x84; // float m_baseFogStartDistance
-    static constexpr uintptr_t CAMSYS_BASE_FOG_END        = 0x88; // float m_baseFogEndDistance
-    static constexpr uintptr_t CAMSYS_ACTIVE_CAMERA_FOG   = 0xB0; // CameraFog* m_activeCameraFog
+    // --- CameraSystem (chỉ đọc Camera* chính của trận đấu, 100% không ghi bộ nhớ) ---
     static constexpr uintptr_t CAMSYS_MAIN_CAMERA         = 0x108;// Camera* m_mainCamera
-
-    static constexpr uintptr_t CAMFOG_ENABLE              = 0x18; // bool EnableFog
-    static constexpr uintptr_t CAMFOG_DENSITY             = 0x30; // float FogDensity
-    static constexpr uintptr_t CAMFOG_START_DIST          = 0x34; // float FogStartDistance
-    static constexpr uintptr_t CAMFOG_END_DIST            = 0x38; // float FogEndDistance
-
-    static constexpr uintptr_t MOBACAM_CUR_ZOOM_AMT       = 0x90; // float _currentZoomAmount
-    static constexpr uintptr_t MOBACAM_ADD_ZOOM_AMT       = 0x94; // float _additionZoomAmount
-    static constexpr uintptr_t MOBACAM_CUR_ZOOM_RATE      = 0x98; // float _currentZoomRate (0x0550F16C)
-    static constexpr uintptr_t MOBACAM_UNIFORM_ZOOM_RATE  = 0x9C; // float _currentUniformZoomRate
-    static constexpr uintptr_t MOBACAM_CHANGE_FLAG        = 0xDC; // bool changeInCamera (0x0550F174)
 
     // --- Native Unity::Camera (xác minh từ UnityFramework 1.64.11789525) ---
     static constexpr uintptr_t NATIVE_CAM_ACTIVE_ENABLED  = 0x39;  // bool Behaviour::isActiveAndEnabled (0x0A46E880)
     static constexpr uintptr_t NATIVE_CAM_VIEW_MATRIX     = 0x80;  // Matrix4x4 m_WorldToCameraMatrix (0x0AAC0B88)
     static constexpr uintptr_t NATIVE_CAM_PROJ_MATRIX     = 0xC0;  // Matrix4x4 m_ProjectionMatrix (0x0AABE2F4)
     static constexpr uintptr_t NATIVE_CAM_VP_MATRIX       = 0x100; // Matrix4x4 m_WorldToClipMatrix (0x0AAC2880)
-    static constexpr uintptr_t NATIVE_CAM_FOV             = 0x180; // float m_FieldOfView (0x0AABE248)
-    static constexpr uintptr_t NATIVE_CAM_DIRTY_PROJ      = 0x510; // uint8_t m_DirtyProjectionMatrix (0x0AABE148)
 
     // --- Native Unity::Transform (xác minh từ Transform::GetPosition 0x0A724164 & 0x0A71DBA0) ---
     static constexpr uintptr_t NATIVE_TRANS_HIERARCHY     = 0x38; // TransformHierarchy*
     static constexpr uintptr_t NATIVE_TRANS_INDEX         = 0x40; // int32_t index trong hierarchy
-    static constexpr uintptr_t HIERARCHY_LOCAL_TRS_PTR    = 0x18; // trsX* (stride = 0x30: pos4, rot4, scale4)
+    static constexpr uintptr_t HIERARCHY_LOCAL_TRS_PTR    = 0x18; // trsX* (stride = 0x30)
     static constexpr uintptr_t HIERARCHY_PARENT_IDX_PTR   = 0x20; // int32_t* parentIndices
 
     // --- Kyrios.Actor.ActorManager ---
@@ -106,7 +89,7 @@ namespace AOVFields {
     static constexpr uintptr_t ACTOR_VALUE_COMPONENT      = 0x28;  // ValueLinkerComponent*
     static constexpr uintptr_t ACTOR_CHAR_INFO            = 0x120; // CActorInfo* CharInfo
     static constexpr uintptr_t ACTOR_NAME_IL2CPP_STR      = 0x178; // System.String* name
-    static constexpr uintptr_t ACTOR_LOCATION_VINT3       = 0x18C; // VInt3 _location (dự phòng nếu thiếu Transform)
+    static constexpr uintptr_t ACTOR_LOCATION_VINT3       = 0x18C; // VInt3 _location (luôn cập nhật kể cả ngoài tầm nhìn)
     static constexpr uintptr_t ACTOR_VISIBLE_BOOL         = 0x1DD; // bool <bVisible>k__BackingField
     static constexpr uintptr_t ACTOR_THE_ACTOR_META       = 0x218; // Struct ActorMeta (unboxed)
     static constexpr uintptr_t ACTOR_META_CAMP_OFFSET     = 0x14;  // COM_PLAYERCAMP ActorCamp (0x218 + 0x14 = 0x22C)
@@ -172,10 +155,20 @@ struct VInt3 {
     }
 };
 
+struct MinimapTransformInfo {
+    bool valid = false;
+    Vec4f worldToUIFactor;
+    Vec2f mmScreenPos;
+    Vec2f mmScreenSize;
+    float formScale = 1.0f;
+    float unityScreenW = 1.0f;
+    float unityScreenH = 1.0f;
+};
+
 struct HeroSkillCD {
-    float remainingSec = 0.0f; // 0 = Sẵn sàng (chấm xanh)
+    float remainingSec = 0.0f;
     float maxSec = 10.0f;
-    bool isSpell = false;      // Ô thứ 4 = Phép bổ trợ
+    bool isSpell = false;
 };
 
 struct EnemyHeroEntity {
@@ -185,17 +178,24 @@ struct EnemyHeroEntity {
     std::string spellShort = "TB";
     bool isAlive = true;
     bool isVisible = true;
-    float respawnSec = 0.0f;
     float hp = 1000.0f;
     float maxHp = 1000.0f;
     float hitboxRadius = 24.0f;
+    float distToLocal = 0.0f;
     Vec3f worldPos;
     Vec3f worldVel;
-    HeroSkillCD skills[4];     // [0]=S1, [1]=S2, [2]=Ult, [3]=Phép bổ trợ
+    Vec2f screenPt;
+    bool onScreen = false;
+    bool inFront = false;
+    Vec2f aimPt;
+    bool hasAim = false;
+    Vec2f minimapPt;
+    bool hasMinimapPt = false;
+    HeroSkillCD skills[4]; // [0]=S1, [1]=S2, [2]=Ult, [3]=Phép bổ trợ
 };
 
 // ============================================================================
-// BỘ ĐỌC / GHI BỘ NHỚ AN TOÀN (TRÁNH VĂNG GAME KHI CON TRỎ CHƯA KHỞI TẠO)
+// BỘ ĐỌC BỘ NHỚ AN TOÀN & GOM LỆNH (GIẢM SYSCALL ĐỂ KHÔNG TREO/LAG GAME)
 // ============================================================================
 
 class SafeMemory {
@@ -231,31 +231,38 @@ public:
         return (kr == KERN_SUCCESS && outSize == sizeof(T));
     }
 
-    template <typename T>
-    static bool write(uintptr_t address, const T& value) {
-        if (!isValidPtr(address)) {
+    static bool readBytes(uintptr_t address, void* dst, size_t size) {
+        if (!isValidPtr(address) || !dst || size == 0) {
             return false;
         }
-        kern_return_t kr = vm_write(
+        vm_size_t outSize = 0;
+        kern_return_t kr = vm_read_overwrite(
             mach_task_self(),
             static_cast<vm_address_t>(address),
-            reinterpret_cast<vm_offset_t>(&value),
-            static_cast<mach_msg_type_number_t>(sizeof(T))
+            static_cast<vm_size_t>(size),
+            reinterpret_cast<vm_address_t>(dst),
+            &outSize
         );
-        return (kr == KERN_SUCCESS);
+        return (kr == KERN_SUCCESS && outSize == size);
     }
 
-    // Đọc chuỗi UTF-16 IL2CPP (length ở +0x08, chars ở +0x0C) sang UTF-8 chuẩn (hỗ trợ cả tiếng Việt)
+    // Đọc 1 lần duy nhất toàn bộ chuỗi UTF-16 IL2CPP (chỉ 2 syscall thay vì 25 syscall)
     static std::string readIl2CppString(uintptr_t strPtr, int maxChars = 24) {
         if (!isValidPtr(strPtr)) return "";
         int32_t len = 0;
         if (!read(strPtr + AOVFields::IL2CPP_STRING_LENGTH, len) || len <= 0 || len > 128) return "";
         int count = (len < maxChars) ? len : maxChars;
+        if (count > 32) count = 32;
+
+        uint16_t buf[32] = {0};
+        if (!readBytes(strPtr + AOVFields::IL2CPP_STRING_CHARS, buf, static_cast<size_t>(count) * sizeof(uint16_t))) {
+            return "";
+        }
+
         std::string out;
         out.reserve(count * 2);
         for (int i = 0; i < count; ++i) {
-            uint16_t ch = 0;
-            if (!read(strPtr + AOVFields::IL2CPP_STRING_CHARS + i * 2, ch)) break;
+            uint16_t ch = buf[i];
             if (ch < 32) continue;
             if (ch < 0x80) {
                 out.push_back(static_cast<char>(ch));
@@ -273,27 +280,27 @@ public:
 };
 
 // ============================================================================
-// CẦU NỐI ĐỌC / TINH CHỈNH THUẦN BỘ NHỚ (100% vm_read / vm_write, 0 LẦN GỌI HÀM)
+// CẦU NỐI ĐỌC THUẦN BỘ NHỚ (CHẠY TRÊN LUỒNG NỀN, KHÔNG CHẶN MAIN THREAD)
 // ============================================================================
 
 class UnityRvaBridge {
 public:
     uintptr_t imageBase = 0;
 
-    // Lưu giá trị gốc để khôi phục sạch sẽ khi tắt Cam Xa hoặc tắt Xóa Sương Mù
-    uintptr_t cachedMobaCam = 0;
-    float baseZoomRate = 0.0f;
-    uintptr_t cachedNativeCam = 0;
-    float baseCamFov = 0.0f;
-
-    uintptr_t cachedFowSettings = 0;
-    float baseFowIntensity = 1.0f;
-    float baseFowIntensity2 = 1.0f;
-    float baseFowFade = 1.0f;
+    // Cache chống văng / giảm syscall tối đa (100% chỉ đọc, không chứa vm_write)
+    std::unordered_map<uintptr_t, std::string> nameCache;
+    uintptr_t cachedTagCam = 0;
+    double lastTagScanTs = 0.0;
 
     bool init() {
         imageBase = SafeMemory::getImageBase(AOVRva::TARGET_IMAGE);
         return isReady();
+    }
+
+    void resetMatchCaches() {
+        nameCache.clear();
+        cachedTagCam = 0;
+        lastTagScanTs = 0.0;
     }
 
     bool isReady() const {
@@ -312,8 +319,7 @@ public:
         return true;
     }
 
-    static bool isValidUnityObject(void* obj) {
-        uintptr_t addr = reinterpret_cast<uintptr_t>(obj);
+    static bool isValidUnityObject(uintptr_t addr) {
         if (!SafeMemory::isValidPtr(addr)) return false;
         uintptr_t cachedPtr = 0;
         if (!SafeMemory::read(addr + AOVFields::UNITY_OBJ_CACHED_PTR, cachedPtr)) return false;
@@ -329,27 +335,121 @@ public:
         return absSum > 1e-3f;
     }
 
-    // Đọc thuần bộ nhớ MonoSingleton<T>::_instance qua MethodInfo*
-    uintptr_t readMonoSingletonFromMI(uintptr_t miRva) const {
+    // Đọc Singleton<T> / MonoSingleton<T> qua MethodInfo*
+    uintptr_t readSingletonFromMI(uintptr_t miRva, bool isUnityObject) const {
         if (!isReady() || miRva == 0) return 0;
-        uintptr_t mi = 0, klass = 0, rgctx = 0, monoKlass = 0, staticFields = 0, inst = 0;
+        uintptr_t mi = 0, klass = 0, rgctx = 0, sKlass = 0, staticFields = 0, inst = 0;
         if (!SafeMemory::read(imageBase + miRva, mi) || !SafeMemory::isValidPtr(mi)) return 0;
         if (!SafeMemory::read(mi + 0x20, klass) || !SafeMemory::isValidPtr(klass)) return 0;
         if (!SafeMemory::read(klass + 0xC0, rgctx) || !SafeMemory::isValidPtr(rgctx)) return 0;
-        if (!SafeMemory::read(rgctx + 0x10, monoKlass) || !SafeMemory::isValidPtr(monoKlass)) return 0;
-        if (!SafeMemory::read(monoKlass + 0xB8, staticFields) || !SafeMemory::isValidPtr(staticFields)) return 0;
-        if (!SafeMemory::read(staticFields + 0x00, inst) || !isValidUnityObject(reinterpret_cast<void*>(inst))) return 0;
+        if (!SafeMemory::read(rgctx + 0x10, sKlass) || !SafeMemory::isValidPtr(sKlass)) return 0;
+        if (!SafeMemory::read(sKlass + 0xB8, staticFields) || !SafeMemory::isValidPtr(staticFields)) return 0;
+        if (!SafeMemory::read(staticFields + 0x00, inst) || !SafeMemory::isValidPtr(inst)) return 0;
+        if (isUnityObject && !isValidUnityObject(inst)) return 0;
         return inst;
     }
 
     uintptr_t getKyriosFrameworkPtr() const {
         if (!isRuntimeSafe()) return 0;
-        return readMonoSingletonFromMI(AOVRva::KYRIOS_HASINSTANCE_MI);
+        return readSingletonFromMI(AOVRva::KYRIOS_HASINSTANCE_MI, true);
     }
 
     uintptr_t getCameraSystemPtr() const {
         if (!isRuntimeSafe()) return 0;
-        return readMonoSingletonFromMI(AOVRva::CAMERASYSTEM_GETINST_MI);
+        return readSingletonFromMI(AOVRva::CAMERASYSTEM_GETINST_MI, true);
+    }
+
+    uintptr_t getBattleSystemPtr() const {
+        if (!isRuntimeSafe()) return 0;
+        return readSingletonFromMI(AOVRva::CBATTLESYS_GETINST_MI, false);
+    }
+
+    // Đọc thông số Minimap gốc của trận đấu (tự khớp mọi độ phân giải & cả phe Xanh/Đỏ)
+    bool readMinimapTransform(MinimapTransformInfo& outInfo) const {
+        outInfo.valid = false;
+        uintptr_t battleSys = getBattleSystemPtr();
+        if (!SafeMemory::isValidPtr(battleSys)) return false;
+
+        Vec4f factor;
+        uintptr_t minimapSys = 0;
+        if (!SafeMemory::read(battleSys + AOVFields::BATTLESYS_WORLD_UI_SMALL, factor) ||
+            !SafeMemory::read(battleSys + AOVFields::BATTLESYS_MINIMAP_SYS, minimapSys) ||
+            !SafeMemory::isValidPtr(minimapSys)) {
+            return false;
+        }
+        if (!std::isfinite(factor.x) || !std::isfinite(factor.y) ||
+            !std::isfinite(factor.z) || !std::isfinite(factor.w)) {
+            return false;
+        }
+        float factorMag = std::fabs(factor.x) + std::fabs(factor.y) + std::fabs(factor.z) + std::fabs(factor.w);
+        if (factorMag < 1e-6f || factorMag > 100.0f) return false;
+
+        uintptr_t transferData = 0;
+        if (!SafeMemory::read(minimapSys + AOVFields::MINIMAP_TRANSFER_DATA, transferData) ||
+            !SafeMemory::isValidPtr(transferData)) {
+            return false;
+        }
+
+        Vec2f mmSize, mmPos;
+        if (!SafeMemory::read(transferData + AOVFields::TRANSFER_MM_SCREEN_SIZE, mmSize) ||
+            !SafeMemory::read(transferData + AOVFields::TRANSFER_MM_SCREEN_POS, mmPos)) {
+            return false;
+        }
+        if (!std::isfinite(mmSize.x) || !std::isfinite(mmSize.y) ||
+            !std::isfinite(mmPos.x) || !std::isfinite(mmPos.y) ||
+            mmSize.x < 40.0f || mmSize.y < 40.0f) {
+            return false;
+        }
+
+        int32_t dims[2] = {0, 0};
+        if (!SafeMemory::readBytes(imageBase + AOVRva::UNITY_SCREEN_WIDTH, dims, sizeof(dims))) {
+            return false;
+        }
+        if (dims[0] < 320 || dims[1] < 240 || dims[0] > 8192 || dims[1] > 8192) {
+            return false;
+        }
+
+        float sw = static_cast<float>(dims[0]);
+        float sh = static_cast<float>(dims[1]);
+        float maxD = (sw > sh) ? sw : sh;
+        float minD = (sw > sh) ? sh : sw;
+        float formScale = std::fmin(maxD / 1136.0f, minD / 640.0f);
+        if (!std::isfinite(formScale) || formScale <= 0.05f) return false;
+
+        outInfo.worldToUIFactor = factor;
+        outInfo.mmScreenSize = mmSize;
+        outInfo.mmScreenPos = mmPos;
+        outInfo.formScale = formScale;
+        outInfo.unityScreenW = sw;
+        outInfo.unityScreenH = sh;
+        outInfo.valid = true;
+        return true;
+    }
+
+    static bool projectWorldToMinimapUI(
+        const MinimapTransformInfo& mm,
+        const Vec3f& worldPos,
+        float uiW,
+        float uiH,
+        Vec2f& outMMUI
+    ) {
+        if (!mm.valid) return false;
+        float ux = worldPos.x * mm.worldToUIFactor.x + worldPos.z * mm.worldToUIFactor.y;
+        float uy = worldPos.x * mm.worldToUIFactor.z + worldPos.z * mm.worldToUIFactor.w;
+        float finalScreenX = ux * mm.formScale + mm.mmScreenPos.x;
+        float finalScreenY = uy * mm.formScale + mm.mmScreenPos.y;
+
+        // Kẹp nhẹ trong vùng minimap hợp lệ để tránh điểm rác khi tướng chưa khởi tạo xong
+        float halfW = mm.mmScreenSize.x * 0.62f;
+        float halfH = mm.mmScreenSize.y * 0.62f;
+        if (std::fabs(finalScreenX - mm.mmScreenPos.x) > halfW ||
+            std::fabs(finalScreenY - mm.mmScreenPos.y) > halfH) {
+            return false;
+        }
+
+        outMMUI.x = (finalScreenX / mm.unityScreenW) * uiW;
+        outMMUI.y = (1.0f - (finalScreenY / mm.unityScreenH)) * uiH;
+        return std::isfinite(outMMUI.x) && std::isfinite(outMMUI.y);
     }
 
     // Đọc tọa độ 3D thật từ UnityEngine.Transform* (khớp 100% Transform::GetPosition @ 0x0A724164)
@@ -387,12 +487,11 @@ public:
             return false;
         }
 
-        for (int depth = 0; depth < 32 && parentIdx >= 0 && parentIdx <= 65536; ++depth) {
+        for (int depth = 0; depth < 16 && parentIdx >= 0 && parentIdx <= 65536; ++depth) {
             TrsX p;
             if (!SafeMemory::read(trsArr + static_cast<uintptr_t>(parentIdx) * sizeof(TrsX), p)) {
                 return false;
             }
-            // Scale -> Rotate by quaternion -> Translate (khớp chuẩn Unity Transform::GetPosition)
             float sx = result.x * p.scale.x;
             float sy = result.y * p.scale.y;
             float sz = result.z * p.scale.z;
@@ -420,8 +519,8 @@ public:
         return true;
     }
 
-    // Ưu tiên lấy Camera chính của trận đấu từ CameraSystem.m_mainCamera (+0x108), dự phòng TagManager
-    uintptr_t findMainCameraNativePtr() const {
+    // Lấy Camera chính trận đấu: ưu tiên CameraSystem.m_mainCamera (+0x108), TagManager chỉ quét tối đa 1 lần/giây
+    uintptr_t findMainCameraNativePtr(double nowSec) {
         if (!isReady()) return 0;
 
         uintptr_t camSys = getCameraSystemPtr();
@@ -435,13 +534,28 @@ public:
                     uint8_t activeEnabled = 0;
                     if (SafeMemory::read(nativeCam + AOVFields::NATIVE_CAM_ACTIVE_ENABLED, activeEnabled) &&
                         activeEnabled != 0) {
+                        cachedTagCam = nativeCam;
                         return nativeCam;
                     }
                 }
             }
         }
 
-        // Dự phòng: quét TagManager (Tag 5 = MainCamera)
+        if (SafeMemory::isValidPtr(cachedTagCam)) {
+            uint8_t activeEnabled = 0;
+            if (SafeMemory::read(cachedTagCam + AOVFields::NATIVE_CAM_ACTIVE_ENABLED, activeEnabled) &&
+                activeEnabled != 0) {
+                return cachedTagCam;
+            }
+            cachedTagCam = 0;
+        }
+
+        // Giới hạn quét TagManager tối đa 1 lần/giây và tối đa 512 bucket để không bao giờ treo máy
+        if ((nowSec - lastTagScanTs) < 1.0) {
+            return 0;
+        }
+        lastTagScanTs = nowSec;
+
         uintptr_t tagMapPtr = 0;
         if (!SafeMemory::read(imageBase + AOVRva::TAG_MANAGER_MAP_PTR, tagMapPtr) ||
             !SafeMemory::isValidPtr(tagMapPtr)) {
@@ -458,7 +572,7 @@ public:
         }
 
         uint32_t numBuckets = (bucketMask >> 3) + 1;
-        if (numBuckets == 0 || numBuckets > 4096) return 0;
+        if (numBuckets == 0 || numBuckets > 512) numBuckets = 512;
 
         uint32_t camTypeMin = 0, camTypeRange = 0;
         if (!SafeMemory::read(imageBase + AOVRva::CAMERA_RTTI_RANGE, camTypeMin) ||
@@ -470,12 +584,10 @@ public:
         uintptr_t listHead = 0;
         for (uint32_t i = 0; i < numBuckets; ++i) {
             uintptr_t entryAddr = buckets + static_cast<uintptr_t>(i) * 0x18;
-            uint32_t hash = 0xFFFFFFFFu;
-            uint32_t tag = 0;
-            if (!SafeMemory::read(entryAddr + 0x00, hash)) break;
-            if (hash >= 0xFFFFFFFEu) continue;
-            if (!SafeMemory::read(entryAddr + 0x08, tag)) continue;
-            if (tag == 5u) {
+            uint32_t header[3] = {0xFFFFFFFFu, 0, 0};
+            if (!SafeMemory::readBytes(entryAddr, header, sizeof(header))) break;
+            if (header[0] >= 0xFFFFFFFEu) continue;
+            if (header[2] == 5u) {
                 SafeMemory::read(entryAddr + 0x10, listHead);
                 break;
             }
@@ -485,7 +597,7 @@ public:
         uintptr_t node = 0;
         if (!SafeMemory::read(listHead + 0x08, node)) return 0;
 
-        for (int iter = 0; iter < 64 && SafeMemory::isValidPtr(node) && node != listHead; ++iter) {
+        for (int iter = 0; iter < 32 && SafeMemory::isValidPtr(node) && node != listHead; ++iter) {
             uintptr_t gameObj = 0;
             if (SafeMemory::read(node + 0x10, gameObj) && SafeMemory::isValidPtr(gameObj)) {
                 uintptr_t compArr = 0;
@@ -493,7 +605,7 @@ public:
                 if (SafeMemory::read(gameObj + 0x30, compArr) &&
                     SafeMemory::read(gameObj + 0x40, compCnt) &&
                     SafeMemory::isValidPtr(compArr) &&
-                    compCnt > 0 && compCnt <= 128) {
+                    compCnt > 0 && compCnt <= 64) {
                     for (uint64_t k = 0; k < compCnt; ++k) {
                         uint32_t compType = 0;
                         if (!SafeMemory::read(compArr + k * 0x10, compType)) break;
@@ -504,6 +616,7 @@ public:
                                 uint8_t activeEnabled = 0;
                                 if (SafeMemory::read(nativeCam + AOVFields::NATIVE_CAM_ACTIVE_ENABLED, activeEnabled) &&
                                     activeEnabled != 0) {
+                                    cachedTagCam = nativeCam;
                                     return nativeCam;
                                 }
                             }
@@ -518,7 +631,7 @@ public:
         return 0;
     }
 
-    // Luôn tự tính Projection (+0xC0) * View (+0x80) mỗi khung hình để KHÔNG bị dính ma trận +0x100 cũ/lệch!
+    // Luôn tự nhân Projection (+0xC0) * View (+0x80) để không dính ma trận cũ
     bool readCameraViewProj(uintptr_t nativeCam, Mat4f& outVP) const {
         if (!SafeMemory::isValidPtr(nativeCam)) return false;
 
@@ -542,7 +655,6 @@ public:
             }
         }
 
-        // Dự phòng cuối cùng nếu View hoặc Proj đang tạm bằng 0
         Mat4f vp;
         if (SafeMemory::read(nativeCam + AOVFields::NATIVE_CAM_VP_MATRIX, vp) && isMatrixValid(vp)) {
             outVP = vp;
@@ -551,130 +663,35 @@ public:
         return false;
     }
 
-    // Chiếu tọa độ 3D Unity -> tọa độ điểm (Point) UIKit iOS (column-major)
+    // Chiếu tọa độ 3D -> UIKit Points (trả cả hướng cho địch ở sau lưng/ngoài màn hình để vẽ mũi tên)
     static bool projectWorldToUI(
         const Mat4f& vp,
         const Vec3f& worldPos,
         float uiBoundsW,
         float uiBoundsH,
-        Vec2f& outUI
+        Vec2f& outUI,
+        bool& outInFront
     ) {
         float clipX = worldPos.x * vp.m[0] + worldPos.y * vp.m[4] + worldPos.z * vp.m[8]  + vp.m[12];
         float clipY = worldPos.x * vp.m[1] + worldPos.y * vp.m[5] + worldPos.z * vp.m[9]  + vp.m[13];
         float clipW = worldPos.x * vp.m[3] + worldPos.y * vp.m[7] + worldPos.z * vp.m[11] + vp.m[15];
         if (!std::isfinite(clipX) || !std::isfinite(clipY) || !std::isfinite(clipW)) return false;
-        if (clipW <= 0.05f) return false;
 
-        float invW = 1.0f / clipW;
+        outInFront = (clipW > 0.05f);
+        float safeW = (std::fabs(clipW) < 0.05f) ? (clipW < 0.0f ? -0.05f : 0.05f) : clipW;
+        float invW = 1.0f / safeW;
         float ndcX = clipX * invW;
         float ndcY = clipY * invW;
+
+        if (!outInFront) {
+            // Lật ngược hướng khi mục tiêu ở sau lưng camera để mũi tên viền chỉ đúng phía dưới/sau
+            ndcX = -ndcX;
+            ndcY = -ndcY;
+        }
 
         outUI.x = (ndcX + 1.0f) * 0.5f * uiBoundsW;
         outUI.y = (1.0f - ndcY) * 0.5f * uiBoundsH;
         return std::isfinite(outUI.x) && std::isfinite(outUI.y);
-    }
-
-    // Tăng tầm nhìn (Cam Xa) trực tiếp qua Moba_Camera._currentZoomRate (+0x98) + changeInCamera (+0xDC)
-    void applyCameraZoom(uintptr_t nativeCam, float zoomMultiplier) {
-        uintptr_t camSys = getCameraSystemPtr();
-        bool appliedMoba = false;
-
-        if (SafeMemory::isValidPtr(camSys)) {
-            uintptr_t mobaCam = 0;
-            if (SafeMemory::read(camSys + AOVFields::CAMSYS_MOBA_CAMERA, mobaCam) &&
-                isValidUnityObject(reinterpret_cast<void*>(mobaCam))) {
-                float curRate = 0.0f;
-                if (SafeMemory::read(mobaCam + AOVFields::MOBACAM_CUR_ZOOM_RATE, curRate) &&
-                    std::isfinite(curRate) && curRate > 0.2f && curRate < 10.0f) {
-                    if (cachedMobaCam != mobaCam || baseZoomRate < 0.2f) {
-                        cachedMobaCam = mobaCam;
-                        baseZoomRate = curRate;
-                    }
-                    float targetRate = baseZoomRate * zoomMultiplier;
-                    if (std::fabs(curRate - targetRate) > 0.01f) {
-                        uint8_t dirty = 1;
-                        SafeMemory::write(mobaCam + AOVFields::MOBACAM_CUR_ZOOM_RATE, targetRate);
-                        SafeMemory::write(mobaCam + AOVFields::MOBACAM_UNIFORM_ZOOM_RATE, zoomMultiplier);
-                        SafeMemory::write(mobaCam + AOVFields::MOBACAM_CHANGE_FLAG, dirty);
-                    }
-                    appliedMoba = true;
-                }
-            }
-        }
-
-        // Dự phòng qua góc rộng FOV của Unity::Camera nếu Moba_Camera chưa áp dụng được
-        if (!appliedMoba && SafeMemory::isValidPtr(nativeCam)) {
-            float curFov = 0.0f;
-            if (SafeMemory::read(nativeCam + AOVFields::NATIVE_CAM_FOV, curFov) &&
-                std::isfinite(curFov) && curFov >= 15.0f && curFov <= 110.0f) {
-                if (cachedNativeCam != nativeCam || baseCamFov < 15.0f) {
-                    cachedNativeCam = nativeCam;
-                    baseCamFov = curFov;
-                }
-                float targetFov = baseCamFov * (1.0f + (zoomMultiplier - 1.0f) * 0.55f);
-                if (targetFov > 88.0f) targetFov = 88.0f;
-                if (std::fabs(curFov - targetFov) > 0.1f) {
-                    uint8_t dirtyProj = 1;
-                    SafeMemory::write(nativeCam + AOVFields::NATIVE_CAM_FOV, targetFov);
-                    SafeMemory::write(nativeCam + AOVFields::NATIVE_CAM_DIRTY_PROJ, dirtyProj);
-                }
-            }
-        }
-    }
-
-    // Xóa lớp phủ tối của hiệu ứng sương mù (FogOfWarSettings & CameraFog)
-    void applyClearFogEffect(bool clearFog) {
-        uintptr_t kf = getKyriosFrameworkPtr();
-        if (SafeMemory::isValidPtr(kf)) {
-            uintptr_t fowMgr = 0;
-            if (SafeMemory::read(kf + AOVFields::KYRIOS_FOW_MGR, fowMgr) && SafeMemory::isValidPtr(fowMgr)) {
-                uintptr_t fow = 0;
-                if (SafeMemory::read(fowMgr + AOVFields::VFOWMGR_FOW, fow) && SafeMemory::isValidPtr(fow)) {
-                    uintptr_t settings = 0;
-                    if (SafeMemory::read(fow + AOVFields::FOW_SETTINGS, settings) &&
-                        isValidUnityObject(reinterpret_cast<void*>(settings))) {
-                        if (cachedFowSettings != settings) {
-                            cachedFowSettings = settings;
-                            SafeMemory::read(settings + AOVFields::FOWSET_INTENSITY, baseFowIntensity);
-                            SafeMemory::read(settings + AOVFields::FOWSET_FOW_INTENSITY, baseFowIntensity2);
-                            SafeMemory::read(settings + AOVFields::FOWSET_FADE_FACTOR, baseFowFade);
-                        }
-                        if (clearFog) {
-                            float zero = 0.0f;
-                            SafeMemory::write(settings + AOVFields::FOWSET_INTENSITY, zero);
-                            SafeMemory::write(settings + AOVFields::FOWSET_FOW_INTENSITY, zero);
-                            SafeMemory::write(settings + AOVFields::FOWSET_FADE_FACTOR, zero);
-                        } else {
-                            SafeMemory::write(settings + AOVFields::FOWSET_INTENSITY, baseFowIntensity);
-                            SafeMemory::write(settings + AOVFields::FOWSET_FOW_INTENSITY, baseFowIntensity2);
-                            SafeMemory::write(settings + AOVFields::FOWSET_FADE_FACTOR, baseFowFade);
-                        }
-                    }
-                }
-            }
-        }
-
-        uintptr_t camSys = getCameraSystemPtr();
-        if (SafeMemory::isValidPtr(camSys) && clearFog) {
-            uint8_t off = 0;
-            float farDist = 9999.0f;
-            float zero = 0.0f;
-            SafeMemory::write(camSys + AOVFields::CAMSYS_BASE_FOG_ENABLE, off);
-            SafeMemory::write(camSys + AOVFields::CAMSYS_BASE_FOG_START, farDist);
-            SafeMemory::write(camSys + AOVFields::CAMSYS_BASE_FOG_END, farDist);
-
-            uintptr_t fogPtrs[2] = {0, 0};
-            SafeMemory::read(camSys + AOVFields::CAMSYS_MOBA_CAMERA_FOG, fogPtrs[0]);
-            SafeMemory::read(camSys + AOVFields::CAMSYS_ACTIVE_CAMERA_FOG, fogPtrs[1]);
-            for (uintptr_t fogObj : fogPtrs) {
-                if (isValidUnityObject(reinterpret_cast<void*>(fogObj))) {
-                    SafeMemory::write(fogObj + AOVFields::CAMFOG_ENABLE, off);
-                    SafeMemory::write(fogObj + AOVFields::CAMFOG_DENSITY, zero);
-                    SafeMemory::write(fogObj + AOVFields::CAMFOG_START_DIST, farDist);
-                    SafeMemory::write(fogObj + AOVFields::CAMFOG_END_DIST, farDist);
-                }
-            }
-        }
     }
 
     uintptr_t getGameObjMgr() const {
@@ -733,22 +750,26 @@ public:
             return result;
         }
 
-        uintptr_t dataStart = itemsArr + AOVFields::IL2CPP_ARRAY_DATA;
-        uintptr_t stride = AOVFields::HERO_LIST_USES_POOL_HANDLE ? AOVFields::POOL_HANDLE_STRIDE : sizeof(uintptr_t);
-        uintptr_t ptrOff = AOVFields::HERO_LIST_USES_POOL_HANDLE ? AOVFields::POOL_HANDLE_PTR_OFFSET : 0;
+        // Đọc gọn cả mảng PoolObjHandle trong 1 syscall duy nhất
+        uint8_t rawBuf[20 * AOVFields::POOL_HANDLE_STRIDE];
+        size_t bytesToRead = static_cast<size_t>(listSize) * AOVFields::POOL_HANDLE_STRIDE;
+        if (!SafeMemory::readBytes(itemsArr + AOVFields::IL2CPP_ARRAY_DATA, rawBuf, bytesToRead)) {
+            return result;
+        }
 
+        result.reserve(listSize);
         for (int32_t i = 0; i < listSize; ++i) {
             uintptr_t actorPtr = 0;
-            if (SafeMemory::read(dataStart + i * stride + ptrOff, actorPtr) &&
-                SafeMemory::isValidPtr(actorPtr)) {
+            std::memcpy(&actorPtr, rawBuf + i * AOVFields::POOL_HANDLE_STRIDE + AOVFields::POOL_HANDLE_PTR_OFFSET, sizeof(uintptr_t));
+            if (SafeMemory::isValidPtr(actorPtr)) {
                 result.push_back(actorPtr);
             }
         }
         return result;
     }
 
-    // Đọc thông số 1 tướng (phe, tọa độ 3D thật từ Transform, tên tướng thật, máu, tầm nhìn, 4 ô hồi chiêu)
-    bool readActorState(uintptr_t actorPtr, int& outCamp, EnemyHeroEntity& outEntity) const {
+    // Đọc thông số 1 tướng (tối ưu cache tên, đọc tọa độ kể cả khi không có tầm nhìn)
+    bool readActorState(uintptr_t actorPtr, int& outCamp, EnemyHeroEntity& outEntity) {
         if (!SafeMemory::isValidPtr(actorPtr)) return false;
         outEntity.actorPtr = actorPtr;
 
@@ -757,68 +778,85 @@ public:
         SafeMemory::read(actorPtr + AOVFields::ACTOR_THE_ACTOR_META + AOVFields::ACTOR_META_CAMP_OFFSET, camp);
         outCamp = camp;
 
-        // 2. Vị trí 3D: ưu tiên đọc trực tiếp từ myTransform (+0x480) để khớp 100% chân nhân vật trên màn hình
-        bool gotPos = false;
-        uintptr_t myTransform = 0;
-        if (SafeMemory::read(actorPtr + AOVFields::ACTOR_MY_TRANSFORM, myTransform) &&
-            SafeMemory::isValidPtr(myTransform)) {
-            gotPos = readTransformWorldPos(myTransform, outEntity.worldPos);
-        }
-        if (!gotPos) {
-            VInt3 loc;
-            if (!SafeMemory::read(actorPtr + AOVFields::ACTOR_LOCATION_VINT3, loc)) {
-                return false;
-            }
-            outEntity.worldPos = loc.toUnityVec3();
-        }
-
-        // 3. Tên tướng thật: ưu tiên TheStaticData.ResInfo.Name (+0x438) -> CharInfo.ActorName (+0x120->+0x10) -> name (+0x178)
-        std::string parsedName;
-        uintptr_t staticNamePtr = 0;
-        if (SafeMemory::read(actorPtr + AOVFields::ACTOR_STATIC_RES_NAME, staticNamePtr)) {
-            parsedName = SafeMemory::readIl2CppString(staticNamePtr);
-        }
-        if (parsedName.empty()) {
-            uintptr_t charInfo = 0;
-            if (SafeMemory::read(actorPtr + AOVFields::ACTOR_CHAR_INFO, charInfo) &&
-                SafeMemory::isValidPtr(charInfo)) {
-                uintptr_t infoNamePtr = 0;
-                if (SafeMemory::read(charInfo + AOVFields::CACTORINFO_NAME_STR, infoNamePtr)) {
-                    parsedName = SafeMemory::readIl2CppString(infoNamePtr);
-                }
-            }
-        }
-        if (parsedName.empty()) {
-            uintptr_t nameStrPtr = 0;
-            if (SafeMemory::read(actorPtr + AOVFields::ACTOR_NAME_IL2CPP_STR, nameStrPtr)) {
-                parsedName = SafeMemory::readIl2CppString(nameStrPtr);
-            }
-        }
-        if (!parsedName.empty()) {
-            outEntity.heroName = parsedName;
-        }
-
-        // 4. Máu & trạng thái Sống/Chết
-        uintptr_t valComp = 0;
-        if (SafeMemory::read(actorPtr + AOVFields::ACTOR_VALUE_COMPONENT, valComp) &&
-            SafeMemory::isValidPtr(valComp)) {
-            int32_t hp = 0, maxHp = 0;
-            if (SafeMemory::read(valComp + AOVFields::VALUE_HP_CURRENT, hp) &&
-                SafeMemory::read(valComp + AOVFields::VALUE_HP_MAX, maxHp) &&
-                maxHp > 0) {
-                outEntity.hp = static_cast<float>(hp);
-                outEntity.maxHp = static_cast<float>(maxHp);
-                outEntity.isAlive = (hp > 0);
-            }
-        }
-
-        // 5. Tầm nhìn trên ActorLinker (bool bVisible tại +0x1DD)
+        // 2. Tầm nhìn trên ActorLinker (+0x1DD)
         uint8_t visFlag = 1;
         if (SafeMemory::read(actorPtr + AOVFields::ACTOR_VISIBLE_BOOL, visFlag)) {
             outEntity.isVisible = (visFlag != 0);
         }
 
-        // 6. Hồi chiêu 4 ô: S1, S2, S3 (Ult), Phép bổ trợ (mili-giây -> giây)
+        // 3. Vị trí 3D: khi đang lộ diện ưu tiên myTransform (+0x480) để bám chân chính xác 100%;
+        // khi mất tầm nhìn/trong bụi ưu tiên _location (+0x18C) vì model Transform có thể bị game đóng băng!
+        bool gotPos = false;
+        if (outEntity.isVisible) {
+            uintptr_t myTransform = 0;
+            if (SafeMemory::read(actorPtr + AOVFields::ACTOR_MY_TRANSFORM, myTransform) &&
+                SafeMemory::isValidPtr(myTransform)) {
+                gotPos = readTransformWorldPos(myTransform, outEntity.worldPos);
+            }
+        }
+        if (!gotPos) {
+            VInt3 loc;
+            if (SafeMemory::read(actorPtr + AOVFields::ACTOR_LOCATION_VINT3, loc) &&
+                (loc.x != 0 || loc.z != 0)) {
+                outEntity.worldPos = loc.toUnityVec3();
+                gotPos = true;
+            }
+        }
+        if (!gotPos) {
+            uintptr_t myTransform = 0;
+            if (SafeMemory::read(actorPtr + AOVFields::ACTOR_MY_TRANSFORM, myTransform) &&
+                SafeMemory::isValidPtr(myTransform)) {
+                gotPos = readTransformWorldPos(myTransform, outEntity.worldPos);
+            }
+        }
+        if (!gotPos) return false;
+
+        // 4. Tên tướng (dùng cache để 0 syscall lặp lại trong suốt trận)
+        auto nameIt = nameCache.find(actorPtr);
+        if (nameIt != nameCache.end() && !nameIt->second.empty()) {
+            outEntity.heroName = nameIt->second;
+        } else {
+            std::string parsedName;
+            uintptr_t staticNamePtr = 0;
+            if (SafeMemory::read(actorPtr + AOVFields::ACTOR_STATIC_RES_NAME, staticNamePtr)) {
+                parsedName = SafeMemory::readIl2CppString(staticNamePtr);
+            }
+            if (parsedName.empty()) {
+                uintptr_t charInfo = 0;
+                if (SafeMemory::read(actorPtr + AOVFields::ACTOR_CHAR_INFO, charInfo) &&
+                    SafeMemory::isValidPtr(charInfo)) {
+                    uintptr_t infoNamePtr = 0;
+                    if (SafeMemory::read(charInfo + AOVFields::CACTORINFO_NAME_STR, infoNamePtr)) {
+                        parsedName = SafeMemory::readIl2CppString(infoNamePtr);
+                    }
+                }
+            }
+            if (parsedName.empty()) {
+                uintptr_t nameStrPtr = 0;
+                if (SafeMemory::read(actorPtr + AOVFields::ACTOR_NAME_IL2CPP_STR, nameStrPtr)) {
+                    parsedName = SafeMemory::readIl2CppString(nameStrPtr);
+                }
+            }
+            if (!parsedName.empty()) {
+                nameCache[actorPtr] = parsedName;
+                outEntity.heroName = parsedName;
+            }
+        }
+
+        // 5. Máu & trạng thái Sống/Chết (1 syscall đọc 8 byte liền kề)
+        uintptr_t valComp = 0;
+        if (SafeMemory::read(actorPtr + AOVFields::ACTOR_VALUE_COMPONENT, valComp) &&
+            SafeMemory::isValidPtr(valComp)) {
+            int32_t hpPair[2] = {0, 0};
+            if (SafeMemory::readBytes(valComp + AOVFields::VALUE_HP_CURRENT, hpPair, sizeof(hpPair)) &&
+                hpPair[1] > 0) {
+                outEntity.hp = static_cast<float>(hpPair[0]);
+                outEntity.maxHp = static_cast<float>(hpPair[1]);
+                outEntity.isAlive = (hpPair[0] > 0);
+            }
+        }
+
+        // 6. Hồi chiêu 4 ô: S1, S2, S3 (Ult), Phép bổ trợ (gom mảng con trỏ trong 1 syscall)
         uintptr_t skillComp = 0;
         if (SafeMemory::read(actorPtr + AOVFields::ACTOR_SKILL_CONTROL, skillComp) &&
             SafeMemory::isValidPtr(skillComp)) {
@@ -828,23 +866,24 @@ public:
                 SafeMemory::isValidPtr(slotArr) &&
                 SafeMemory::read(slotArr + AOVFields::IL2CPP_ARRAY_LENGTH, arrLen) &&
                 arrLen > 0 && arrLen <= 32) {
-                const int indices[4] = {
-                    AOVFields::SKILL_INDEX_S1,
-                    AOVFields::SKILL_INDEX_S2,
-                    AOVFields::SKILL_INDEX_ULT,
-                    AOVFields::SKILL_INDEX_SPELL
-                };
-                for (int k = 0; k < 4; ++k) {
-                    if (static_cast<uint32_t>(indices[k]) >= arrLen) continue;
-                    uintptr_t slotPtr = 0;
-                    if (SafeMemory::read(slotArr + AOVFields::IL2CPP_ARRAY_DATA + indices[k] * sizeof(uintptr_t), slotPtr) &&
-                        SafeMemory::isValidPtr(slotPtr)) {
-                        int32_t curCdMs = 0, maxCdMs = 0;
-                        SafeMemory::read(slotPtr + AOVFields::SKILL_SLOT_CUR_CD_MS, curCdMs);
-                        SafeMemory::read(slotPtr + AOVFields::SKILL_SLOT_MAX_CD_MS, maxCdMs);
-                        outEntity.skills[k].remainingSec = (curCdMs > 0) ? (curCdMs * 0.001f) : 0.0f;
-                        outEntity.skills[k].maxSec = (maxCdMs > 0) ? (maxCdMs * 0.001f) : 10.0f;
-                        outEntity.skills[k].isSpell = (k == 3);
+                uint32_t count = (arrLen > 8) ? 8 : arrLen;
+                uintptr_t slots[8] = {0};
+                if (SafeMemory::readBytes(slotArr + AOVFields::IL2CPP_ARRAY_DATA, slots, count * sizeof(uintptr_t))) {
+                    const int indices[4] = {
+                        AOVFields::SKILL_INDEX_S1,
+                        AOVFields::SKILL_INDEX_S2,
+                        AOVFields::SKILL_INDEX_ULT,
+                        AOVFields::SKILL_INDEX_SPELL
+                    };
+                    for (int k = 0; k < 4; ++k) {
+                        uint32_t idx = static_cast<uint32_t>(indices[k]);
+                        if (idx >= count || !SafeMemory::isValidPtr(slots[idx])) continue;
+                        int32_t cdPair[2] = {0, 0};
+                        if (SafeMemory::readBytes(slots[idx] + AOVFields::SKILL_SLOT_CUR_CD_MS, cdPair, sizeof(cdPair))) {
+                            outEntity.skills[k].remainingSec = (cdPair[0] > 0) ? (cdPair[0] * 0.001f) : 0.0f;
+                            outEntity.skills[k].maxSec = (cdPair[1] > 0) ? (cdPair[1] * 0.001f) : 10.0f;
+                            outEntity.skills[k].isSpell = (k == 3);
+                        }
                     }
                 }
             }
@@ -865,9 +904,7 @@ inline bool predictSkillshotIntercept(
     float maxRange,
     Vec3f& outIntercept
 ) {
-    if (!target.isAlive) {
-        return false;
-    }
+    if (!target.isAlive) return false;
 
     float tx = target.worldPos.x + target.worldVel.x * castDelay;
     float tz = target.worldPos.z + target.worldVel.z * castDelay;
